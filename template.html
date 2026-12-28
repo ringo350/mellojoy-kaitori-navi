@@ -53,9 +53,10 @@ tr.on td{background:var(--card)}
 .gain{font-weight:900;margin-left:7px;white-space:nowrap}
 .det td{background:var(--card);padding:4px 10px 14px}
 .det ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 24px}
-.det li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:5px 0;font-size:13px}
+.det li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}
+.det li b{font-variant-numeric:tabular-nums;font-size:16px}
 .det li.top b{color:var(--ok)}
-.det p{margin:8px 0 0;font-size:12px;color:var(--mute)}
+.det p{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .stale{font-size:10.5px;border:1px solid var(--mute);color:var(--mute);border-radius:4px;padding:0 4px;margin-left:5px;white-space:nowrap}
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;padding:16px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
 .sum .k{font-size:12px;color:var(--mute);font-weight:700}
@@ -87,6 +88,7 @@ table.cmp thead th{position:sticky;top:0;background:var(--paper)}
 @media(max-width:700px){
   h1{font-size:30px}.wide{display:none}.sm{display:block}.sm2{display:table-cell;width:40%}
   .scroll>table{min-width:0}
+  .det td{padding:2px 4px 16px}.det ul{grid-template-columns:1fr}
   th,td{padding:14px 4px}.big{font-size:32px}select{padding:8px 2px;font-size:16px;width:60px}
   .nm img,.nm .ni{width:56px;height:56px}.open{font-size:17px;line-height:1.4}
   th{font-size:13px}
