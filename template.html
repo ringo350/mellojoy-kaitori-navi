@@ -161,6 +161,7 @@ const D=/*DATA*/;
 </script>
 <script>
 /* シートの値(D)から画面を作る。メルカリの手取り = 売値 × (1 - 手数料) - 送料 */
+const MQ=window.matchMedia("(max-width:700px)");   // スマホでは表の列が3つだけ
 const FEE=0.1, SHIP=450, PACK=70, NEAR=800, KEY="mjnavi-q";   // 送料=宅急便コンパクト450円、PACK=コンビニで買う専用BOX（70円）
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("ja-JP");
@@ -223,7 +224,7 @@ function draw(){
 <td class="n"><select data-k="${k}" aria-label="${esc(i.name)} の個数">${options(q)}</select></td></tr>`;
     if(open){
       const shopsHere=D.shops.filter(s=>i.p[s.id]).sort((a,b)=>i.p[b.id]-i.p[a.id]);
-      html+=`<tr class="det"><td colspan="8"><ul>${shopsHere.map(s=>`<li class="${i.p[s.id]===i.x?"top":""}"><span>${esc(s.n)} <span class="mute">${esc(s.d)}</span>${s.stale?'<span class="stale">古い</span>':""}</span><b>${yen(i.p[s.id])}</b></li>`).join("")||'<li class="mute">買取の値段はありません</li>'}</ul>${i.m?`<p>メルカリ：売り切れ直近10件の真ん中が ${yen(i.m)}。</p>`:""}${i.u?`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">メロジョイ公式の商品ページ</a></p>`:""}</td></tr>`;
+      html+=`<tr class="det"><td colspan="${MQ.matches?3:8}"><ul>${shopsHere.map(s=>`<li class="${i.p[s.id]===i.x?"top":""}"><span>${esc(s.n)} <span class="mute">${esc(s.d)}</span>${s.stale?'<span class="stale">古い</span>':""}</span><b>${yen(i.p[s.id])}</b></li>`).join("")||'<li class="mute">買取の値段はありません</li>'}</ul>${i.m?`<p>メルカリ：売り切れ直近10件の真ん中が ${yen(i.m)}。</p>`:""}${i.u?`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">メロジョイ公式の商品ページ</a></p>`:""}</td></tr>`;
     }
     return html;
   }).join("");
@@ -269,6 +270,7 @@ $("sort").onclick=e=>{
 $("only").onclick=()=>{onlyMine=!onlyMine;$("only").setAttribute("aria-pressed",onlyMine);draw()};
 $("clr").onclick=()=>{Q={};save();draw()};
 $("f").oninput=draw;
+MQ.addEventListener?.("change",draw);
 
 $("d").innerHTML=D.shops.map(s=>`<dt>${esc(s.n)}${s.stale?'<span class="stale">値段が古い</span>':""}</dt><dd>${esc(s.ship)}${s.ship?"　":""}${s.url&&/^https?:/.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ</a>`:""}<span class="sub">値段は ${esc(s.d||"－")} 時点</span></dd>`).join("");
 draw();
