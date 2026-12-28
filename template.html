@@ -83,7 +83,10 @@ table.cmp td:first-child,table.cmp th:first-child{position:sticky;left:0;backgro
 table.cmp td.top{background:color-mix(in srgb,var(--ok) 20%,var(--card));font-weight:900}
 table.cmp td.me{background:color-mix(in srgb,var(--red) 16%,var(--card))}
 table.cmp tfoot td{font-size:12px;color:var(--mute);font-weight:700}
-table.cmp thead th{position:sticky;top:0;background:var(--paper)}
+#v-cmp .scroll{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overscroll-behavior:contain}
+table.cmp thead th{position:sticky;top:0;background:var(--paper);z-index:2;box-shadow:0 1px 0 var(--line)}
+table.cmp thead th:first-child{z-index:3;left:0}
+table.cmp tbody td:first-child{box-shadow:1px 0 0 var(--line)}
 #tabs{margin:14px 0 0}
 @media(max-width:700px){
   h1{font-size:28px}.wide{display:none}.sm{display:none}.sm2{display:table-cell}
