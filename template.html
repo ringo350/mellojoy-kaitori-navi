@@ -89,6 +89,10 @@ table.cmp thead th{position:sticky;top:0;background:var(--paper);z-index:2;box-s
 table.cmp thead th:first-child{z-index:3;left:0}
 table.cmp tbody td:first-child{box-shadow:1px 0 0 var(--line)}
 #tabs{margin:14px 0 0}
+.phbox{margin-top:22px;border-top:2px solid var(--ink);padding-top:12px}
+.phbox h3{font-size:16px;margin:0 0 6px}
+.phbox pre{margin:8px 0;padding:12px;background:var(--card);border:1.5px solid var(--line);border-radius:8px;white-space:pre-wrap;word-break:break-all;font:14px/1.7 var(--font);max-height:340px;overflow:auto}
+.phbox .bar{margin:6px 0}
 @media(max-width:700px){
   body.cmpmode h1,body.cmpmode .lead,body.cmpmode #v-cmp h2 .hint,body.cmpmode #v-cmp .note{display:none}
   body.cmpmode .wrap{padding-top:10px}
@@ -157,6 +161,7 @@ table.cmp tbody td:first-child{box-shadow:1px 0 0 var(--line)}
   <h2>2. 持っている分の合計<span class="hint" id="cnt"></span></h2>
   <div class="sum" id="sum"></div>
   <div id="one"></div>
+  <div id="ph"></div>
 </section>
 <section>
   <h2>お店ごとの情報</h2>
@@ -252,7 +257,7 @@ function calc(){
   const held=D.items.filter(i=>Q[i.name]);
   const count=held.reduce((a,i)=>a+Q[i.name],0);
   $("cnt").textContent=count?`${held.length} 商品・${count} 個`:"";
-  if(!count){$("sum").innerHTML='<div class="s">上の表で個数を入れると、買取とメルカリの合計が出ます。</div>';$("one").innerHTML="";return}
+  if(!count){$("sum").innerHTML='<div class="s">上の表で個数を入れると、買取とメルカリの合計が出ます。</div>';$("one").innerHTML="";$("ph").innerHTML="";return}
   const hb=held.filter(i=>i.x!=null), hm=held.filter(i=>i.mn!=null), ht=held.filter(i=>i.df!=null);
   const t=hb.reduce((a,i)=>a+Q[i.name]*i.x,0), m=hm.reduce((a,i)=>a+Q[i.name]*i.mn,0), g=ht.reduce((a,i)=>a+Q[i.name]*i.df,0);
   $("sum").innerHTML=
@@ -265,6 +270,30 @@ function calc(){
   }).sort((a,b)=>a.no-b.no||b.v-a.v);
   $("one").innerHTML='<table><thead><tr><th>1 店にまとめて送ると</th><th class="n">合計</th></tr></thead><tbody>'+
     rows.map(r=>`<tr><td><b>${esc(r.s.n)}</b>${r.no?`<span class="sub">${r.no} 商品は値段なし</span>`:""}</td><td class="n best">${yen(r.v)}</td></tr>`).join("")+"</tbody></table>";
+  phBlock(held);
+}
+
+/* PAINT HOUSEに出す文章（LINEにそのまま貼れる）: 商品名 / 個数 × 単価 = 金額、最後に合計 */
+let phText="";
+function phBlock(held){
+  const ph=D.shops.find(s=>/PAINT/i.test(s.n));
+  let qty=0,tot=0;
+  const lines=held.map(i=>{
+    const q=Q[i.name], p=ph?i.p[ph.id]:null;
+    if(p==null) return `${i.name} ${q}個 （単価がまだありません）`;
+    qty+=q; tot+=q*p;
+    return `${i.name} ${q}個 × ${fmt(p)}円 = ${fmt(q*p)}円`;
+  });
+  phText=lines.join("\n")+`\n\n合計 ${qty}個 ${fmt(tot)}円`;
+  $("ph").innerHTML=`<div class="phbox"><h3>PAINT HOUSEに出す（LINEにコピペ）</h3><div class="sub">個数を入れた商品を、PAINT HOUSEの単価で並べます。${ph&&ph.stale?"単価は "+esc(ph.d)+" 時点です。":""}</div><pre id="phtxt">${esc(phText)}</pre><div class="bar"><button class="btn" id="phcopy">コピーする</button><button class="btn" id="phreset">数量をリセット</button><span id="phmsg" class="sub" style="display:inline"></span></div></div>`;
+  $("phcopy").onclick=async()=>{
+    let ok=false;
+    try{await navigator.clipboard.writeText(phText);ok=true}catch(e){
+      try{const r=document.createRange();r.selectNodeContents($("phtxt"));const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand("copy")}catch(e2){}
+    }
+    $("phmsg").textContent=ok?"コピーしました":"コピーできませんでした。文章を長押しして選んでください";
+  };
+  $("phreset").onclick=()=>{Q={};save();draw()};
 }
 
 $("rows").onchange=e=>{

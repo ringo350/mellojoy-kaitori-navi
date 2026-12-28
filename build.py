@@ -110,6 +110,24 @@ def main():
         if p or m:
             items.append(it)
 
+    # シート1にない商品（JAN版にだけある）も入れる。例: 贅沢スフレ プレーン Lサイズ
+    seen = {it["name"] for it in items}
+    for r in jan_rows[3:]:
+        if len(r) < 2 or not r[1].strip() or r[1].strip() in MAPPING:
+            continue
+        p = {}
+        for s in shops:
+            v = num(r[s["col"]]) if s["col"] < len(r) else None
+            if v:
+                p[s["id"]] = v
+        nm = clean_name(r[0])
+        if p and nm and nm not in seen:
+            it = {"name": nm, "t": num(r[2]) or None, "p": p}
+            if r[1].strip() in thumbs:
+                it["img"] = thumbs[r[1].strip()]
+            items.append(it)
+            seen.add(nm)
+
     mer_head = (head[MERCARI] if MERCARI < len(head) else "").replace("\n", " ")
     mer_date = (dates[MERCARI] if MERCARI < len(dates) else "").replace("\n", " ")
     data = {"shops": shops, "items": items, "mer": mer_date, "built": ""}
