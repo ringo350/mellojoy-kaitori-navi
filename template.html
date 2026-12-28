@@ -33,6 +33,7 @@ input[type=search]{min-width:220px;flex:1 1 220px;max-width:340px}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .scroll{overflow-x:auto;border-top:2px solid var(--ink)}
 table{width:100%;border-collapse:collapse}
+.scroll>table{min-width:940px}
 th{font-size:12px;color:var(--mute);text-align:left;font-weight:700;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:bottom}
 th small{display:block;font-weight:500}
 td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -66,7 +67,7 @@ dt{font-weight:900;padding-top:12px}
 dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--line)}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
 .nm{display:flex;align-items:flex-start;gap:12px}
-.nm>div{min-width:0;overflow-wrap:anywhere}
+.nm>div{min-width:150px;overflow-wrap:anywhere}
 .nm img,.nm .ni{width:64px;height:64px;border-radius:8px;flex:none;background:var(--line);object-fit:cover}
 .pair{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px}
 .pair b{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -75,8 +76,17 @@ dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--lin
 .w .gain{font-size:15px}
 .sm{display:none}
 .sm2{display:none}
+table.cmp{min-width:0;width:max-content}
+table.cmp th,table.cmp td{padding:9px 10px;white-space:nowrap}
+table.cmp td:first-child,table.cmp th:first-child{position:sticky;left:0;background:var(--paper);z-index:1;white-space:normal;min-width:170px;max-width:220px;border-right:1px solid var(--line);font-weight:700}
+table.cmp td.top{background:color-mix(in srgb,var(--ok) 20%,var(--card));font-weight:900}
+table.cmp td.me{background:color-mix(in srgb,var(--red) 16%,var(--card))}
+table.cmp tfoot td{font-size:12px;color:var(--mute);font-weight:700}
+table.cmp thead th{position:sticky;top:0;background:var(--paper)}
+#tabs{margin:14px 0 0}
 @media(max-width:700px){
   h1{font-size:30px}.wide{display:none}.sm{display:block}.sm2{display:table-cell;width:40%}
+  .scroll>table{min-width:0}
   th,td{padding:14px 4px}.big{font-size:32px}select{padding:8px 2px;font-size:16px;width:60px}
   .nm img,.nm .ni{width:56px;height:56px}.open{font-size:17px;line-height:1.4}
   th{font-size:13px}
@@ -88,6 +98,8 @@ dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--lin
 <main class="wrap">
 <h1>メロジョイ買取ナビ</h1>
 <p class="lead" id="lead"></p>
+<div class="bar" id="tabs"><button class="btn" data-v="list" aria-pressed="true">商品ごとに見る</button><button class="btn" data-v="cmp" aria-pressed="false">お店の比較表</button></div>
+<div id="v-list">
 <section>
   <h2>1. 商品と買取価格<span class="hint">個数はこの端末にだけ残ります</span></h2>
   <div class="bar">
@@ -101,6 +113,7 @@ dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--lin
       <th>商品</th>
       <th class="n wide">定価</th>
       <th class="n wide">買取に出す<small>一番高い店</small></th>
+      <th class="n wide">PAINT HOUSE<small>直取引（LINE）</small></th>
       <th class="n wide">メルカリで売る<small>手数料・送料・箱代を引いた手取り</small></th>
       <th class="wide">得なのは</th>
       <th class="n sm2">買取とメルカリ</th>
@@ -119,6 +132,15 @@ dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--lin
 <section>
   <h2>お店ごとの情報</h2>
   <dl id="d"></dl>
+</section>
+</div>
+<section id="v-cmp" hidden>
+  <h2>お店の比較表<span class="hint">緑は、その商品でいちばん高い店。赤みは、メルカリの手取りのほうが高いとき</span></h2>
+  <div class="bar"><input type="search" id="f2" placeholder="商品名で絞り込み" aria-label="商品名で絞り込み">
+    <button class="btn" data-c="name" aria-pressed="true">表の順</button>
+    <button class="btn" data-c="max" aria-pressed="false">買取が高い順</button></div>
+  <div class="scroll"><table class="cmp"><thead id="cth"></thead><tbody id="ctb"></tbody><tfoot id="ctf"></tfoot></table></div>
+  <p class="note">空欄は、その店の価格表に載っていない商品です。値段の日付は、表の見出しの下に出ています。</p>
 </section>
 </main>
 <script>
@@ -170,6 +192,8 @@ function draw(){
   $("rows").innerHTML=list.map(i=>{
     const k=D.items.indexOf(i), open=opened.has(k), q=Q[i.name]||0;
     const cmp=i.mn!=null&&i.x!=null, kw=cmp&&i.x-i.mn>=NEAR, mw=cmp&&i.mn>i.x;
+    const phShop=D.shops.find(s=>/PAINT/i.test(s.n)), ph=phShop&&i.p[phShop.id]!=null?i.p[phShop.id]:null;
+    const phSub=ph==null?"":(ph===i.x?'<span class="sub">一番高い</span>':`<span class="sub">最高より ${yen(i.x-ph)} 安い</span>`)+(phShop.stale?'<span class="sub">値段が古い</span>':"");
     const bn=i.best.slice(0,2).map(s=>s.n).join("・")+(i.best.length>2?" ほか":"");
     const pl=v=>i.t?`<span class="sub">定価より ${sg(v-i.t)}円</span>`:"";
     const win=!cmp?'<span class="mute">－</span>':mw?`<span class="chip me">メルカリ</span><span class="gain">${yen(i.mn-i.x)} 多い</span>`:kw?`<span class="chip ka">買取</span><span class="gain">${yen(i.x-i.mn)} 多い</span>`:'<span class="chip ev">ほぼ同じ</span>';
@@ -179,13 +203,14 @@ function draw(){
 <td><div class="nm">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="64" height="64">`:'<span class="ni"></span>'}<div><button class="open" data-o="${k}" aria-expanded="${open}">${esc(i.name)}</button>${i.t?`<span class="sub">定価 ${yen(i.t)}</span>`:""}${i.df!=null?`<span class="sub sm">買取なら ${sg(i.df)}円</span>`:""}</div></div></td>
 <td class="n wide">${i.t?yen(i.t):'<span class="mute">－</span>'}</td>
 <td class="n wide">${buy}</td>
+<td class="n wide">${ph!=null?`<span class="best">${yen(ph)}</span>${phSub}`:'<span class="mute">－</span>'}</td>
 <td class="n wide">${mer}</td>
 <td class="wide">${win}</td>
-<td class="sm2"><div class="pair"><span>買取<small>${esc(bn)}</small></span><b>${i.x!=null?yen(i.x):"－"}</b></div><div class="pair" style="margin-top:8px"><span>メルカリ<small>手取り</small></span><b>${i.mn!=null?yen(i.mn):"－"}</b></div>${cmp?`<div class="w">${win}</div>`:""}</td>
+<td class="sm2"><div class="pair"><span>買取<small>${esc(bn)}</small></span><b>${i.x!=null?yen(i.x):"－"}</b></div>${ph!=null?`<div class="pair" style="margin-top:8px"><span>PAINT HOUSE<small>直取引${phShop.stale?"（古い）":""}</small></span><b>${yen(ph)}</b></div>`:""}<div class="pair" style="margin-top:8px"><span>メルカリ<small>手取り</small></span><b>${i.mn!=null?yen(i.mn):"－"}</b></div>${cmp?`<div class="w">${win}</div>`:""}</td>
 <td class="n"><select data-k="${k}" aria-label="${esc(i.name)} の個数">${options(q)}</select></td></tr>`;
     if(open){
       const shopsHere=D.shops.filter(s=>i.p[s.id]).sort((a,b)=>i.p[b.id]-i.p[a.id]);
-      html+=`<tr class="det"><td colspan="7"><ul>${shopsHere.map(s=>`<li class="${i.p[s.id]===i.x?"top":""}"><span>${esc(s.n)} <span class="mute">${esc(s.d)}</span>${s.stale?'<span class="stale">古い</span>':""}</span><b>${yen(i.p[s.id])}</b></li>`).join("")||'<li class="mute">買取の値段はありません</li>'}</ul>${i.m?`<p>メルカリ：売り切れ直近10件の真ん中が ${yen(i.m)}。</p>`:""}${i.u?`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">メロジョイ公式の商品ページ</a></p>`:""}</td></tr>`;
+      html+=`<tr class="det"><td colspan="8"><ul>${shopsHere.map(s=>`<li class="${i.p[s.id]===i.x?"top":""}"><span>${esc(s.n)} <span class="mute">${esc(s.d)}</span>${s.stale?'<span class="stale">古い</span>':""}</span><b>${yen(i.p[s.id])}</b></li>`).join("")||'<li class="mute">買取の値段はありません</li>'}</ul>${i.m?`<p>メルカリ：売り切れ直近10件の真ん中が ${yen(i.m)}。</p>`:""}${i.u?`<p><a href="${esc(i.u)}" target="_blank" rel="noopener">メロジョイ公式の商品ページ</a></p>`:""}</td></tr>`;
     }
     return html;
   }).join("");
@@ -234,6 +259,32 @@ $("f").oninput=draw;
 
 $("d").innerHTML=D.shops.map(s=>`<dt>${esc(s.n)}${s.stale?'<span class="stale">値段が古い</span>':""}</dt><dd>${esc(s.ship)}${s.ship?"　":""}${s.url&&/^https?:/.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ</a>`:""}<span class="sub">値段は ${esc(s.d||"－")} 時点</span></dd>`).join("");
 draw();
+
+/* ---- お店の比較表 ---- */
+let cmpSort="name";
+function drawCmp(){
+  const S=D.shops, w=$("f2").value.trim().toLowerCase();
+  const list=D.items.filter(i=>(!w||i.name.toLowerCase().includes(w))&&Object.keys(i.p).length)
+    .sort((a,b)=>cmpSort==="max"?(b.x??0)-(a.x??0):0);
+  $("cth").innerHTML="<tr><th>商品</th>"+S.map(s=>`<th class="n">${esc(s.n)}<small>${esc(s.d||"")}${s.stale?" 古い":""}</small></th>`).join("")+'<th class="n">メルカリ<small>手取り</small></th></tr>';
+  $("ctb").innerHTML=list.map(i=>"<tr><td>"+esc(i.name)+"</td>"+S.map(s=>{
+    const v=i.p[s.id];
+    return v==null?'<td class="n mute">－</td>':`<td class="n${v===i.x&&Object.keys(i.p).length>1?" top":""}">${fmt(v)}</td>`;
+  }).join("")+(i.mn!=null?`<td class="n${i.x!=null&&i.mn>i.x?" me":""}">${fmt(i.mn)}</td>`:'<td class="n mute">－</td>')+"</tr>").join("");
+  const cnt=S.map(s=>D.items.filter(i=>i.p[s.id]!=null).length);
+  const top=S.map(s=>D.items.filter(i=>i.p[s.id]!=null&&i.p[s.id]===i.x&&Object.keys(i.p).length>1).length);
+  $("ctf").innerHTML=`<tr><td>載っている商品数</td>${cnt.map(n=>`<td class="n">${n}</td>`).join("")}<td></td></tr><tr><td>いちばん高い商品数</td>${top.map(n=>`<td class="n">${n}</td>`).join("")}<td></td></tr>`;
+}
+$("f2").oninput=drawCmp;
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cmpSort=b.dataset.c;document.querySelectorAll("[data-c]").forEach(x=>x.setAttribute("aria-pressed",x===b));drawCmp()});
+function show(v){
+  $("v-list").hidden=v!=="cmp"?false:true; $("v-cmp").hidden=v!=="cmp";
+  document.querySelectorAll("#tabs [data-v]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v));
+  if(v==="cmp") drawCmp();
+  try{history.replaceState(null,"",v==="cmp"?"#hikaku":location.pathname+location.search)}catch(e){}
+}
+$("tabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b)show(b.dataset.v)};
+if(location.hash==="#hikaku") show("cmp");
 </script>
 </body>
 </html>
