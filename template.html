@@ -18,7 +18,7 @@
 :root[data-theme="dark"]{--paper:#16140f; --card:#201d16; --ink:#f1ece1; --mute:#a69d8c; --line:#3a352a; --red:#ff6b81; --ok:#4cc38a;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--font)}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--font)}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
 h1{font-size:34px;line-height:1.25;margin:0 0 6px;text-wrap:balance}
 h2{font-size:20px;margin:40px 0 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
@@ -41,11 +41,11 @@ tr.on td{background:var(--card)}
 .open{font:inherit;font-weight:700;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .open::after{content:"▶";font-size:10px;color:var(--mute);margin-left:7px}
 .open[aria-expanded=true]::after{content:"▼"}
-.sub{display:block;font-size:11px;color:var(--mute);font-weight:500}
-.best{font-weight:900;font-size:15px}
+.sub{display:block;font-size:12.5px;color:var(--mute);font-weight:500;line-height:1.45}
+.best{font-weight:900;font-size:17px}
 .mute{color:var(--mute)}
 .up{color:var(--red);font-weight:700}
-.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.chip{display:inline-block;font-size:14px;font-weight:700;padding:1px 9px;border-radius:999px;white-space:nowrap}
 .chip.me{background:var(--red);color:#fff}
 .chip.ka{background:var(--ok);color:#fff}
 .chip.ev{border:1.5px solid var(--line);color:var(--mute)}
@@ -65,10 +65,21 @@ dl{margin:0;border-top:2px solid var(--ink)}
 dt{font-weight:900;padding-top:12px}
 dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--line)}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
+.nm{display:flex;align-items:flex-start;gap:12px}
+.nm>div{min-width:0;overflow-wrap:anywhere}
+.nm img,.nm .ni{width:64px;height:64px;border-radius:8px;flex:none;background:var(--line);object-fit:cover}
+.pair{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px}
+.pair b{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pair small{display:block;font-size:12px;color:var(--mute);line-height:1.3}
+.w{margin-top:6px;text-align:right}
+.w .gain{font-size:15px}
+.sm{display:none}
 .sm2{display:none}
 @media(max-width:700px){
-  h1{font-size:28px}.wide{display:none}.sm2{display:table-cell;width:48%}
-  th,td{padding:9px 4px}.big{font-size:30px}select{padding:5px 2px}
+  h1{font-size:30px}.wide{display:none}.sm{display:block}.sm2{display:table-cell;width:40%}
+  th,td{padding:14px 4px}.big{font-size:32px}select{padding:8px 2px;font-size:16px;width:60px}
+  .nm img,.nm .ni{width:56px;height:56px}.open{font-size:17px;line-height:1.4}
+  th{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
@@ -90,7 +101,7 @@ dd{margin:0;padding-bottom:12px;font-size:14px;border-bottom:1px solid var(--lin
       <th>商品</th>
       <th class="n wide">定価</th>
       <th class="n wide">買取に出す<small>一番高い店</small></th>
-      <th class="n wide">メルカリで売る<small>手数料と送料を引いた手取り</small></th>
+      <th class="n wide">メルカリで売る<small>手数料・送料・箱代を引いた手取り</small></th>
       <th class="wide">得なのは</th>
       <th class="n sm2">買取とメルカリ</th>
       <th class="n">個数</th>
@@ -115,7 +126,7 @@ const D=/*DATA*/;
 </script>
 <script>
 /* シートの値(D)から画面を作る。メルカリの手取り = 売値 × (1 - 手数料) - 送料 */
-const FEE=0.1, SHIP=520, NEAR=800, KEY="mjnavi-q";
+const FEE=0.1, SHIP=450, PACK=70, NEAR=800, KEY="mjnavi-q";   // 送料=宅急便コンパクト450円、PACK=コンビニで買う専用BOX（70円）
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("ja-JP");
 const yen=n=>fmt(n)+"円";
@@ -137,11 +148,11 @@ D.items.forEach(i=>{
   i.x=ids.length?Math.max(...ids.map(k=>i.p[k])):null;
   i.best=ids.filter(k=>i.p[k]===i.x).map(k=>D.shops.find(s=>s.id===k));
   i.df=i.t&&i.x!=null?i.x-i.t:null;
-  i.mn=i.m?Math.round(i.m*(1-FEE)-SHIP):null;
+  i.mn=i.m?Math.round(i.m*(1-FEE)-SHIP-PACK):null;
 });
 
 $("lead").textContent=`${D.shops.length} 店の買取価格と、定価・メルカリの売れた値段を並べました（作成 ${D.built}）。`;
-$("nt").textContent=`買取は未開封の新品 1 点の値段です。メルカリの手取りは、売り切れた直近10件の真ん中の値段（${D.mer.replace(/\s+/g," ")}）から、手数料 ${FEE*100}% と送料 ${SHIP} 円を引いた額です。買取は、お店へ送る送料を引いていません。そのため、買取のほうが高くても差が ${NEAR} 円より小さいときは「ほぼ同じ」にしています。値段は変わるので、送る前にお店のページで確かめてください。個人がまとめたページで、メロジョイの公式や各お店とは関係ありません。`;
+$("nt").textContent=`買取は未開封の新品 1 点の値段です。メルカリの手取りは、売り切れた直近10件の真ん中の値段（${D.mer.replace(/\s+/g," ")}）から、手数料 ${FEE*100}%、宅急便コンパクトの送料 ${SHIP} 円、コンビニで買う専用BOX ${PACK} 円を引いた額です。買取は、お店へ送る送料を引いていません。そのため、買取のほうが高くても差が ${NEAR} 円より小さいときは「ほぼ同じ」にしています。値段は変わるので、送る前にお店のページで確かめてください。個人がまとめたページで、メロジョイの公式や各お店とは関係ありません。`;
 
 const SORTS=[["v","買取が高い順"],["df","定価との差が大きい順"],["m","メルカリの手取り順"]];
 $("sort").innerHTML=SORTS.map(([k,n])=>`<button class="btn" data-s="${k}" aria-pressed="${k===sortKey}">${n}</button>`).join("");
@@ -165,12 +176,12 @@ function draw(){
     const buy=i.x!=null?`<span class="best">${yen(i.x)}</span><span class="sub">${esc(bn)}</span>${pl(i.x)}`:'<span class="mute">－</span>';
     const mer=i.mn!=null?`<span class="best">${yen(i.mn)}</span><span class="sub">売値 ${yen(i.m)}</span>${pl(i.mn)}`:'<span class="mute">－</span>';
     let html=`<tr class="${q?"on":""}">
-<td><button class="open" data-o="${k}" aria-expanded="${open}">${esc(i.name)}</button>${i.t?`<span class="sub">定価 ${yen(i.t)}</span>`:""}</td>
+<td><div class="nm">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" width="64" height="64">`:'<span class="ni"></span>'}<div><button class="open" data-o="${k}" aria-expanded="${open}">${esc(i.name)}</button>${i.t?`<span class="sub">定価 ${yen(i.t)}</span>`:""}${i.df!=null?`<span class="sub sm">買取なら ${sg(i.df)}円</span>`:""}</div></div></td>
 <td class="n wide">${i.t?yen(i.t):'<span class="mute">－</span>'}</td>
 <td class="n wide">${buy}</td>
 <td class="n wide">${mer}</td>
 <td class="wide">${win}</td>
-<td class="sm2"><div>買取 <b>${i.x!=null?yen(i.x):"－"}</b><span class="sub">${esc(bn)}</span></div><div>メルカリ <b>${i.mn!=null?yen(i.mn):"－"}</b><span class="sub">手取り</span></div>${cmp?`<div>${win}</div>`:""}</td>
+<td class="sm2"><div class="pair"><span>買取<small>${esc(bn)}</small></span><b>${i.x!=null?yen(i.x):"－"}</b></div><div class="pair" style="margin-top:8px"><span>メルカリ<small>手取り</small></span><b>${i.mn!=null?yen(i.mn):"－"}</b></div>${cmp?`<div class="w">${win}</div>`:""}</td>
 <td class="n"><select data-k="${k}" aria-label="${esc(i.name)} の個数">${options(q)}</select></td></tr>`;
     if(open){
       const shopsHere=D.shops.filter(s=>i.p[s.id]).sort((a,b)=>i.p[b.id]-i.p[a.id]);
@@ -191,7 +202,7 @@ function calc(){
   const t=hb.reduce((a,i)=>a+Q[i.name]*i.x,0), m=hm.reduce((a,i)=>a+Q[i.name]*i.mn,0), g=ht.reduce((a,i)=>a+Q[i.name]*i.df,0);
   $("sum").innerHTML=
    `<div><div class="k">一番高い店に分けて送る</div><div class="big">${fmt(t)}<small>円</small></div><div class="s">${held.length>hb.length?`${held.length-hb.length} 商品は買取の値段がなく、入れていません`:"送料は別"}</div></div>`+
-   `<div><div class="k">メルカリで売ったときの手取り</div><div class="big">${fmt(m)}<small>円</small></div><div class="s">${held.length>hm.length?`${held.length-hm.length} 商品は売れた値段が分からず、入れていません`:"手数料と送料を引いた目安"}</div></div>`+
+   `<div><div class="k">メルカリで売ったときの手取り</div><div class="big">${fmt(m)}<small>円</small></div><div class="s">${held.length>hm.length?`${held.length-hm.length} 商品は売れた値段が分からず、入れていません`:"手数料・送料・箱代を引いた目安"}</div></div>`+
    `<div><div class="k">定価との差（買取）</div><div class="big">${sg(g)}<small>円</small></div><div class="s">${held.length>ht.length?`${held.length-ht.length} 商品は定価か買取の値段が分からず、入れていません`:"定価で買った場合"}</div></div>`;
   const rows=D.shops.map(s=>{
     const ok=held.filter(i=>i.p[s.id]);

@@ -25,14 +25,53 @@ def num(s):
     return int(s) if re.fullmatch(r"-?\d+", s) else None
 
 
-def fetch_csv():
-    url = f"https://docs.google.com/spreadsheets/d/{SHEET}/export?format=csv&gid={GID}"
+def fetch_csv(gid=GID):
+    url = f"https://docs.google.com/spreadsheets/d/{SHEET}/export?format=csv&gid={gid}"
     with urllib.request.urlopen(url, timeout=60) as r:
         return list(csv.reader(io.StringIO(r.read().decode("utf-8"))))
 
 
+def clean_name(s):
+    """表示用の短い名前にする（【型番】・先頭の「メロジョイ」・「ブラインドBOX」を外す）。"""
+    s = re.sub(r"【[^】]*】", "", s)
+    s = re.sub(r"^\s*メロ(ー)?ジョイ\s*", "", s)
+    s = s.replace("ブラインドBOX", "").replace("  ", " ")
+    return s.strip(" -　")
+
+
+def rudeya_thumbs():
+    """買取ルデヤの価格ページにある商品写真（JAN → 画像URL）。"""
+    req = urllib.request.Request("https://kaitori-rudeya.com/category/detail/258",
+                                 headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    except Exception:
+        return {}
+    out = {}
+    for art in re.split(r'<article class="pgrid-card"', html)[1:]:
+        j = re.search(r"JAN:\s*(\d{13})", art)
+        im = re.search(r'<img src="(https://[^"]+)"', art)
+        if j and im and j.group(1) not in out:
+            out[j.group(1)] = im.group(1)
+    return out
+
+
 def main():
     rows = fetch_csv()
+    sys.path.insert(0, str(HERE))
+    from jan_sync import MAPPING, find_main_row
+    thumbs = rudeya_thumbs()
+    jan_rows = fetch_csv(1867663854)
+    jan_name = {r[1].strip(): r[0] for r in jan_rows[3:] if len(r) > 1 and r[1].strip()}
+    img_by_name, short_by_name = {}, {}
+    for jan, key in MAPPING.items():
+        r = find_main_row(rows, key)
+        if not r or r[0] in short_by_name:
+            continue
+        if jan in thumbs:
+            img_by_name[r[0]] = thumbs[jan]
+        if jan in jan_name:
+            short_by_name[r[0]] = jan_name[jan]
     urls, dates, head = rows[0], rows[1], rows[2]
 
     shops = []
@@ -54,13 +93,15 @@ def main():
     for r in rows[3:]:
         if not r or not r[0].strip():
             continue
-        name = r[0].split(" - ")[-1].strip()   # 「シリーズ名 - 商品名【型番】」は、商品名のほうを使う
+        name = clean_name(short_by_name.get(r[0]) or r[0].split(" - ")[-1])
         p = {}
         for s in shops:
             v = num(r[s["col"]]) if s["col"] < len(r) else None
             if v:
                 p[s["id"]] = v
         it = {"name": name, "t": num(r[2]) or None, "p": p}
+        if r[0] in img_by_name:
+            it["img"] = img_by_name[r[0]]
         m = num(r[MERCARI]) if MERCARI < len(r) else None
         if m:
             it["m"] = m
