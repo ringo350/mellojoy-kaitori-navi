@@ -54,7 +54,7 @@ def main():
     for r in rows[3:]:
         if not r or not r[0].strip():
             continue
-        name = r[0].split(" - ")[0].strip()
+        name = r[0].split(" - ")[-1].strip()   # 「シリーズ名 - 商品名【型番】」は、商品名のほうを使う
         p = {}
         for s in shops:
             v = num(r[s["col"]]) if s["col"] < len(r) else None
