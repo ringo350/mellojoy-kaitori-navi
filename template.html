@@ -86,12 +86,23 @@ table.cmp tfoot td{font-size:12px;color:var(--mute);font-weight:700}
 table.cmp thead th{position:sticky;top:0;background:var(--paper)}
 #tabs{margin:14px 0 0}
 @media(max-width:700px){
-  h1{font-size:30px}.wide{display:none}.sm{display:block}.sm2{display:table-cell;width:40%}
-  .scroll>table{min-width:0}
-  .det td{padding:2px 4px 16px}.det ul{grid-template-columns:1fr}
-  th,td{padding:14px 4px}.big{font-size:32px}select{padding:8px 2px;font-size:16px;width:60px}
-  .nm img,.nm .ni{width:56px;height:56px}.open{font-size:17px;line-height:1.4}
-  th{font-size:13px}
+  h1{font-size:28px}.wide{display:none}.sm{display:none}.sm2{display:table-cell}
+  #v-list .scroll{overflow-x:visible}
+  #v-list .scroll>table{min-width:0;table-layout:fixed;width:100%}
+  #v-list th.sm2{width:45%;text-align:right}
+  #v-list th:last-child{width:58px;padding-left:0;padding-right:0;text-align:center}
+  #v-list td:last-child{padding-left:0;padding-right:0;text-align:center}
+  #v-list th,#v-list td{padding:10px 3px}
+  .nm{gap:8px}.nm img,.nm .ni{width:44px;height:44px;border-radius:6px}
+  .nm>div{min-width:0}.open{font-size:15px;line-height:1.35}
+  .sub{font-size:11.5px}
+  .pair{font-size:13px;gap:4px}.pair b{font-size:16px}.pair small{font-size:10.5px}
+  .pair>span{min-width:0}
+  .pair.ph>span{white-space:nowrap}
+  .w{margin-top:3px}.w .gain{font-size:13px;margin-left:3px}.chip{font-size:12px;padding:0 8px}
+  select{padding:6px 0;font-size:15px;width:52px}
+  .big{font-size:30px}
+  .det td{padding:2px 4px 14px}.det ul{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
@@ -208,7 +219,7 @@ function draw(){
 <td class="n wide">${ph!=null?`<span class="best">${yen(ph)}</span>${phSub}`:'<span class="mute">－</span>'}</td>
 <td class="n wide">${mer}</td>
 <td class="wide">${win}</td>
-<td class="sm2"><div class="pair"><span>買取<small>${esc(bn)}</small></span><b>${i.x!=null?yen(i.x):"－"}</b></div>${ph!=null?`<div class="pair" style="margin-top:8px"><span>PAINT HOUSE<small>直取引${phShop.stale?"（古い）":""}</small></span><b>${yen(ph)}</b></div>`:""}<div class="pair" style="margin-top:8px"><span>メルカリ<small>手取り</small></span><b>${i.mn!=null?yen(i.mn):"－"}</b></div>${cmp?`<div class="w">${win}</div>`:""}</td>
+<td class="sm2"><div class="pair"><span>買取<small>${esc(bn)}</small></span><b>${i.x!=null?yen(i.x):"－"}</b></div>${ph!=null?`<div class="pair ph" style="margin-top:3px"><span>PAINT HOUSE${phShop.stale?"<small>古い</small>":""}</span><b>${yen(ph)}</b></div>`:""}<div class="pair" style="margin-top:3px"><span>メルカリ<small>手取り</small></span><b>${i.mn!=null?yen(i.mn):"－"}</b></div>${cmp?`<div class="w">${win}</div>`:""}</td>
 <td class="n"><select data-k="${k}" aria-label="${esc(i.name)} の個数">${options(q)}</select></td></tr>`;
     if(open){
       const shopsHere=D.shops.filter(s=>i.p[s.id]).sort((a,b)=>i.p[b.id]-i.p[a.id]);
